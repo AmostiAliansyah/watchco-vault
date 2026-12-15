@@ -87,6 +87,14 @@ Route::middleware('auth')->group(function () {
 
         $products = $query->paginate(9)->withQueryString();
 
+        // AJAX Response untuk Live Search, Filter, Sort & Pagination
+        if ($request->ajax()) {
+            return response()->json([
+                'html'  => view('_watch_list', compact('products'))->render(),
+                'total' => $products->total()
+            ]);
+        }
+
         // Data unik untuk dropdown filter
         $brands = Product::select('merk_jam')->distinct()->orderBy('merk_jam')->pluck('merk_jam');
         $movements = Product::select('movement')->whereNotNull('movement')->distinct()->pluck('movement');

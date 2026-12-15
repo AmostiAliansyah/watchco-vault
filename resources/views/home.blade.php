@@ -115,6 +115,7 @@
             border-radius: 4px;
             font-size: 0.8rem;
             text-decoration: none;
+            cursor: pointer;
         }
         .btn-reset:hover {
             border-color: #d4af37;
@@ -170,6 +171,13 @@
             font-size: 0.8rem;
         }
 
+        /* Efek transisi halus saat AJAX loading */
+        #watch-container.loading {
+            opacity: 0.4;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
         /* Custom Dark Pagination */
         .pagination .page-link {
             background-color: #111;
@@ -205,16 +213,16 @@
         <div class="header-section">
             <div class="header-title-box">
                 <h1 class="main-title">The Master Collection</h1>
-                <p class="subtitle">Showing {{ $products->total() }} curated timepieces.</p>
+                <p class="subtitle" style="font-weight: 600;">Curated exclusively for our distinguished members.</p>
             </div>
 
-            <form action="/home" method="GET" class="filter-controls">
+            <form id="filter-form" action="/home" method="GET" class="filter-controls">
                 <div class="search-box">
                     <iconify-icon icon="fluent:search-16-regular"></iconify-icon>
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Search brand or model...">
+                    <input type="text" id="search-input" name="search" value="{{ request('search') }}" placeholder="Search brand or model..." autocomplete="off">
                 </div>
 
-                <select name="brand" class="sort-select" onchange="this.form.submit()">
+                <select name="brand" id="brand-select" class="sort-select">
                     <option value="">All Brands</option>
                     @foreach($brands as $brand)
                         <option value="{{ $brand }}" {{ request('brand') == $brand ? 'selected' : '' }}>
@@ -223,7 +231,7 @@
                     @endforeach
                 </select>
 
-                <select name="movement" class="sort-select" onchange="this.form.submit()">
+                <select name="movement" id="movement-select" class="sort-select">
                     <option value="">All Movements</option>
                     @foreach($movements as $mov)
                         <option value="{{ $mov }}" {{ request('movement') == $mov ? 'selected' : '' }}>
@@ -232,54 +240,103 @@
                     @endforeach
                 </select>
 
-                <select name="sort" class="sort-select" onchange="this.form.submit()">
+                <select name="sort" id="sort-select" class="sort-select">
                     <option value="latest" {{ request('sort') == 'latest' ? 'selected' : '' }}>Sort: Latest</option>
                     <option value="price_asc" {{ request('sort') == 'price_asc' ? 'selected' : '' }}>Price: Low to High</option>
                     <option value="price_desc" {{ request('sort') == 'price_desc' ? 'selected' : '' }}>Price: High to Low</option>
                     <option value="name_asc" {{ request('sort') == 'name_asc' ? 'selected' : '' }}>Brand: A - Z</option>
                 </select>
 
-                @if(request('search') || request('brand') || request('movement') || request('sort'))
-                    <a href="/home" class="btn-reset">Reset</a>
-                @endif
+                <button type="button" id="btn-reset" class="btn-reset" style="{{ request('search') || request('brand') || request('movement') || (request('sort') && request('sort') != 'latest') ? '' : 'display:none;' }}">
+                    Reset
+                </button>
             </form>
         </div>
 
-        <!-- Grid Produk -->
-        <div class="row row-cols-1 row-cols-md-3 g-4 mb-4">
-            @forelse($products as $product)
-            <div class="col">
-                <a href="/detail/{{ $product->id }}" style="text-decoration: none;">
-                    <div class="watch-card">
-                        <div class="image-wrapper">
-                            @if($product->gambar)
-                                <img src="{{ asset('images/' . $product->gambar) }}" alt="{{ $product->merk_jam }}">
-                            @else
-                                <div style="color: #d4af37; font-family: 'Times New Roman', serif; font-style: italic; font-size: 1.3rem; letter-spacing: 2px;">
-                                    {{ strtoupper($product->merk_jam) }}
-                                </div>
-                            @endif
-                        </div>
-                        <div class="card-details">
-                            <div class="brand-text">{{ $product->merk_jam }}</div>
-                            <div class="model-text">{{ $product->tipe_jam }}</div>
-                            <div class="price-text">Rp {{ number_format($product->harga, 0, ',', '.') }}</div>
-                        </div>
-                    </div>
-                </a>
-            </div>
-            @empty
-            <div class="col-12 text-center" style="color: #777; padding: 50px 0;">
-                Jam tangan tidak ditemukan untuk pencarian/filter yang dipilih.
-            </div>
-            @endforelse
-        </div>
-
-        <!-- Tombol Pagination -->
-        <div class="d-flex justify-content-center mb-5">
-            {{ $products->links() }}
+        <!-- Container Konten Dinamis AJAX -->
+        <div id="watch-container">
+            @include('_watch_list')
         </div>
     </div>
+
+    <!-- jQuery CDN + Script AJAX Live Search, Filter & Pagination -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            let debounceTimer;
+
+            function toggleResetButton() {
+                const hasFilter = $('#search-input').val().trim() !== '' ||
+                                  $('#brand-select').val() !== '' ||
+                                  $('#movement-select').val() !== '' ||
+                                  $('#sort-select').val() !== 'latest';
+                if (hasFilter) {
+                    $('#btn-reset').fadeIn(150);
+                } else {
+                    $('#btn-reset').fadeOut(150);
+                }
+            }
+
+            function fetchWatches(url) {
+                const targetUrl = url || '/home';
+                const formData = url ? {} : $('#filter-form').serialize();
+
+                $('#watch-container').addClass('loading');
+
+                $.ajax({
+                    url: targetUrl,
+                    type: 'GET',
+                    data: formData,
+                    success: function (response) {
+                        $('#watch-container').html(response.html).removeClass('loading');
+                        $('#total-count').text(response.total);
+                        toggleResetButton();
+                    },
+                    error: function () {
+                        $('#watch-container').removeClass('loading');
+                    }
+                });
+            }
+
+            // 1. Live Search saat mengetik (jeda 300ms biar tidak spam server)
+            $('#search-input').on('keyup', function () {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(function () {
+                    fetchWatches();
+                }, 300);
+            });
+
+            // Cegah form submit reload jika user menekan Enter di kotak search
+            $('#filter-form').on('submit', function (e) {
+                e.preventDefault();
+                fetchWatches();
+            });
+
+            // 2. Filter Brand, Movement & Sorting langsung jalan tanpa reload
+            $('#brand-select, #movement-select, #sort-select').on('change', function () {
+                fetchWatches();
+            });
+
+            // 3. Tombol Reset tanpa reload
+            $('#btn-reset').on('click', function () {
+                $('#search-input').val('');
+                $('#brand-select').val('');
+                $('#movement-select').val('');
+                $('#sort-select').val('latest');
+                fetchWatches();
+            });
+
+            // 4. Klik Pagination tanpa reload halaman
+            $(document).on('click', '#watch-container .pagination a', function (e) {
+                e.preventDefault();
+                const pageUrl = $(this).attr('href');
+                if (pageUrl) {
+                    fetchWatches(pageUrl);
+                    $('html, body').animate({ scrollTop: $('.header-section').offset().top - 20 }, 200);
+                }
+            });
+        });
+    </script>
 
 </body>
 </html>
