@@ -203,6 +203,20 @@
     <nav class="navbar-custom d-flex justify-content-between align-items-center">
         <a href="/" class="logo-text">WATCHCO<span>VAULT</span></a>
         <div class="nav-links">
+            @if(auth()->user()->role === 'verified')
+                <span style="display: inline-flex; align-items: center; gap: 4px; color: #d4af37; border: 1px solid #d4af37; padding: 3px 8px; font-size: 0.65rem; letter-spacing: 1px; vertical-align: middle;">
+                    <iconify-icon icon="fluent:checkmark-starburst-16-filled"></iconify-icon>
+                    VERIFIED COLLECTOR
+                </span>
+            @elseif(auth()->user()->role === 'admin')
+                <span style="display: inline-flex; align-items: center; color: #d4af37; border: 1px solid #d4af37; padding: 3px 8px; font-size: 0.65rem; letter-spacing: 1px; vertical-align: middle;">
+                    VAULT CURATOR
+                </span>
+            @else
+                <span style="display: inline-flex; align-items: center; color: #888; border: 1px solid #444; padding: 3px 8px; font-size: 0.65rem; letter-spacing: 1px; vertical-align: middle;">
+                    STANDARD MEMBER
+                </span>
+            @endif
             <a href="/profile"><iconify-icon icon="fluent:person-16-regular"></iconify-icon> My Profile</a>
             <a href="/logout"><iconify-icon icon="fluent:arrow-exit-20-regular"></iconify-icon> Exit</a>
         </div>

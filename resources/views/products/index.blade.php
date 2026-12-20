@@ -54,9 +54,44 @@
             padding: 8px 20px;
             text-decoration: none;
         }
-        .btn-gold:hover, .btn-dark-gold:hover {
+        .btn-gold:hover, .btn-dark-gold:hover,
+        .btn-gold.show, .btn-gold:active {
+            background-color: #d4af37 !important;
+            color: #030303 !important;
+            border-color: #d4af37 !important;
+        }
+        .btn-gold.dropdown-toggle::after {
+            margin-left: 8px;
+        }
+        .dropdown-menu-vault {
+            background-color: #0a0a0a;
+            border: 1px solid #d4af37;
+            border-radius: 0;
+            padding: 4px 0;
+            min-width: 195px;
+            margin-top: 2px;
+        }
+        .dropdown-item-vault {
+            color: #e0e0e0;
+            font-size: 0.82rem;
+            letter-spacing: 0.8px;
+            padding: 10px 16px;
+            transition: 0.2s;
+        }
+        .export-ext {
+            font-family: monospace;
+            font-size: 0.7rem;
+            color: #d4af37;
+            border: 1px solid #444;
+            padding: 1px 6px;
+        }
+        .dropdown-item-vault:hover, .dropdown-item-vault:focus {
             background-color: #d4af37;
             color: #030303;
+        }
+        .dropdown-item-vault:hover .export-ext, .dropdown-item-vault:focus .export-ext {
+            color: #030303;
+            border-color: #030303;
         }
         .btn-warning {
             background-color: transparent;
@@ -129,9 +164,39 @@
                     <iconify-icon icon="fluent:person-add-16-regular" style="font-size: 1.2rem; margin-right: 6px;"></iconify-icon>
                     AUTHORIZE NEW COLLECTOR
                 </a>
-                <a href="{{ route('products.export') }}" class="btn btn-gold d-flex align-items-center">
-                    <iconify-icon icon="fluent:arrow-download-16-regular" style="font-size: 1.2rem; margin-right: 6px;"></iconify-icon>
-                    EXPORT CSV
+                <div class="dropdown">
+                    <button class="btn btn-gold dropdown-toggle d-flex align-items-center" type="button" id="exportDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <iconify-icon icon="fluent:arrow-download-16-regular" style="font-size: 1.2rem; margin-right: 6px;"></iconify-icon>
+                        EXPORT DATA
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-vault" aria-labelledby="exportDropdown">
+                        <li>
+                            <a class="dropdown-item dropdown-item-vault d-flex align-items-center justify-content-between" href="{{ route('products.export.pdf') }}">
+                                <span>Export PDF</span>
+                                <span class="export-ext">.PDF</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item dropdown-item-vault d-flex align-items-center justify-content-between" href="{{ route('products.export.xlsx') }}">
+                                <span>Export Excel</span>
+                                <span class="export-ext">.XLSX</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item dropdown-item-vault d-flex align-items-center justify-content-between" href="{{ route('products.export') }}">
+                                <span>Export CSV</span>
+                                <span class="export-ext">.CSV</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                <a href="{{ route('admin.orders') }}" class="btn btn-dark-gold d-flex align-items-center">
+                    <iconify-icon icon="fluent:receipt-16-regular" style="font-size: 1.2rem; margin-right: 6px;"></iconify-icon>
+                    DATA PENJUALAN
+                </a>
+                <a href="{{ route('admin.collectors') }}" class="btn btn-dark-gold d-flex align-items-center">
+                    <iconify-icon icon="fluent:people-16-regular" style="font-size: 1.2rem; margin-right: 6px;"></iconify-icon>
+                    MANAGE COLLECTORS
                 </a>
             </div>
 
@@ -205,5 +270,7 @@
             </div>
         </div>
     </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
